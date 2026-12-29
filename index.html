@@ -544,15 +544,18 @@ $("santa-form").addEventListener("submit", async e => {
   if (santa.mail) {
     const body = { _subject: "Secret Santa glas: " + santaName[santa.me], _template: "table", "Glasao": santaName[santa.me] };
     for (const g of santaGivers()) body[g.name + " kupuje za"] = santaName[guesses[g.id]];
-    try {
-      const r = await fetch(SANTA_MAIL, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(body) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || String(j.success) === "false") throw new Error(j.message || "send");
+    /* FormSubmit ume da odgovara i po 10 sekundi: posle 2 sekunde glas prikazujemo kao poslat, a slanje se završava u pozadini (keepalive) */
+    const ok = () => {
       try { localStorage.setItem("santa-vote", JSON.stringify({ me: santa.me, guesses })); } catch {}
       santa.note = "Glas je poslat Stefanu i tajan je. Ako se predomisliš, promeni i pošalji ponovo, važi poslednji.";
-      confetti();
-    } catch (err) {
-      santa.note = "Glas nije poslat. Proveri internet i pokušaj ponovo.";
+    };
+    const send = fetch(SANTA_MAIL, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(body) })
+      .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok || String(j.success) === "false") throw new Error(j.message || "send"); return "ok"; });
+    const result = await Promise.race([send.catch(() => "fail"), new Promise(res => setTimeout(() => res("slow"), 2000))]);
+    if (result === "fail") santa.note = "Glas nije poslat. Proveri internet i pokušaj ponovo.";
+    else {
+      ok(); confetti();
+      if (result === "slow") send.catch(() => { santa.note = "Glas ipak nije stigao. Pokušaj ponovo."; renderSantaGrid(); });
     }
     renderSantaGrid();
     return;
