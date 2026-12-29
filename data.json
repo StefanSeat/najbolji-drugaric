@@ -1321,6 +1321,19 @@
  },
  {
   "who": [
+   "djina",
+   "stefan",
+   "nemanja"
+  ],
+  "action": "dosao",
+  "pts": 3,
+  "note": "Pozorište JDP: Narodni poslanik",
+  "date": "2026-12-28",
+  "createdAt": 1767225600055,
+  "id": "chat-55"
+ },
+ {
+  "who": [
    "nemanja"
   ],
   "action": "organizovao",
