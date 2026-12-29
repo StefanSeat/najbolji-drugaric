@@ -509,7 +509,9 @@ function confetti() {
 
 /* Secret Santa: svaki glas je dokument santa/<id glasača>; čita ga samo glasač i vlasnik (Stefan) */
 const santaName = Object.fromEntries(SANTA.map(p => [p.id, p.name]));
-const santa = { me: "", guesses: {}, db: null, uid: null, note: "Glasanje se otvara…" };
+const santa = { me: "", guesses: {}, db: null, uid: null, mail: false, note: "Glasanje se otvara…" };
+/* Na GitHub sajtu nema baze: glas se šalje Stefanu na mejl preko FormSubmit */
+const SANTA_MAIL = "https://formsubmit.co/ajax/stefanseat@gmail.com";
 function santaGivers() { return SANTA.filter(p => p.id !== santa.me); }
 function santaDupes() {
   const seen = {}, d = new Set();
@@ -528,17 +530,34 @@ function renderSantaGrid() {
     grid.innerHTML = santaGivers().map(g => `<label class="santa-row${dup.has(g.id) ? " dup" : ""}"><strong>${esc(g.name)}</strong><span class="arrow">kupuje za</span><select data-giver="${g.id}"><option value="">?</option>${SANTA.filter(r => r.id !== g.id).map(r => `<option value="${r.id}"${santa.guesses[g.id] === r.id ? " selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>`).join("");
   }
   const filled = !!santa.me && santaGivers().every(g => santa.guesses[g.id]);
-  $("santa-submit").disabled = !(santa.db && filled && !dup.size);
+  $("santa-submit").disabled = !((santa.db || santa.mail) && filled && !dup.size);
   $("santa-status").textContent = dup.size ? "Isto ime je izabrano dva puta, a svako dobija samo jedan poklon." : santa.note;
 }
 $("santa-me").addEventListener("change", e => { santa.me = e.target.value; delete santa.guesses[santa.me]; renderSantaGrid(); });
 $("santa-grid").addEventListener("change", e => { const s = e.target.closest("[data-giver]"); if (!s) return; santa.guesses[s.dataset.giver] = s.value; renderSantaGrid(); });
 $("santa-form").addEventListener("submit", async e => {
   e.preventDefault();
-  if (!santa.db || !santa.uid || $("santa-submit").disabled) return;
+  if ($("santa-submit").disabled) return;
   const guesses = Object.fromEntries(santaGivers().map(g => [g.id, santa.guesses[g.id]]));
   $("santa-submit").disabled = true;
   $("santa-status").textContent = "Šaljem…";
+  if (santa.mail) {
+    const body = { _subject: "Secret Santa glas: " + santaName[santa.me], _template: "table", "Glasao": santaName[santa.me] };
+    for (const g of santaGivers()) body[g.name + " kupuje za"] = santaName[guesses[g.id]];
+    try {
+      const r = await fetch(SANTA_MAIL, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || String(j.success) === "false") throw new Error(j.message || "send");
+      try { localStorage.setItem("santa-vote", JSON.stringify({ me: santa.me, guesses })); } catch {}
+      santa.note = "Glas je poslat Stefanu i tajan je. Ako se predomisliš, promeni i pošalji ponovo, važi poslednji.";
+      confetti();
+    } catch (err) {
+      santa.note = "Glas nije poslat. Proveri internet i pokušaj ponovo.";
+    }
+    renderSantaGrid();
+    return;
+  }
+  if (!santa.db || !santa.uid) return;
   try {
     await santa.db.doc("santa/" + santa.uid).set({ voter: santa.me, guesses, at: Date.now() });
     santa.note = "Glas je sačuvan i tajan je. Možeš da ga promeniš i pošalješ ponovo do razmene poklona.";
@@ -567,7 +586,11 @@ function renderSantaReport(votes) {
     <p class="label" style="margin:14px 0 6px;font-weight:700">Najčešći pogodak</p><ul>${tops}</ul>`;
 }
 async function initSanta(db, user, inViewer) {
-  if (!inViewer) { santa.note = "Glasanje radi samo na claude.ai stranici drugarića."; renderSantaGrid(); return; }
+  if (!inViewer) {
+    santa.mail = true; santa.note = "";
+    try { const v = JSON.parse(localStorage.getItem("santa-vote") || "null"); if (v && v.me) { santa.me = v.me; santa.guesses = { ...(v.guesses || {}) }; santa.note = "Već si glasao sa ovog telefona. Možeš da promeniš i pošalješ ponovo."; } } catch {}
+    renderSantaMe(); renderSantaGrid(); return;
+  }
   if (!db || !user) { santa.note = "Prijavi se na claude.ai da bi glasao."; renderSantaGrid(); return; }
   const uid = await user.id();
   if (!uid) { santa.note = "Prijavi se na claude.ai da bi glasao."; renderSantaGrid(); return; }
