@@ -1210,11 +1210,12 @@
  },
  {
   "who": [
-   "djina"
+   "djina",
+   "stefan"
   ],
   "action": "organizovao",
   "pts": 5,
-  "note": "Kupila karte za JDP: Narodni poslanik",
+  "note": "Organizacija pozorišta: Narodni poslanik, JDP 28.12.",
   "date": "2026-11-24",
   "createdAt": 1767225600040,
   "id": "chat-40"
