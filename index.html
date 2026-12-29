@@ -141,15 +141,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blossom); o
 .empty { color: var(--muted); padding: 18px 0; border-top: 1px solid var(--line); }
 .clear-filter { font: inherit; font-size: 0.85rem; border: 0; background: none; color: var(--blossom); cursor: pointer; text-decoration: underline; padding: 0; }
 /* Secret Santa */
-.santa { border-color: var(--blossom); position: relative; overflow: hidden; }
-.santa .gift { position: absolute; right: 16px; top: 12px; font-size: 2rem; transform: rotate(12deg); }
-.santa .eyebrow, .santa h2 { padding-right: 52px; }
-.santa-grid { display: grid; gap: 6px; }
-.santa-row { display: grid; grid-template-columns: minmax(0, 6rem) auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 8px; border-radius: 10px; background: var(--bg); }
-.santa-row .arrow { color: var(--muted); font-size: 0.85rem; }
-.santa-row.dup select { border-color: var(--minus); box-shadow: inset 0 0 0 1px var(--minus); }
-.santa select { font: inherit; width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-.santa-me select { max-width: 260px; }
 .report { border-color: var(--gold); }
 .report-wrap { overflow-x: auto; }
 .report table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
@@ -185,24 +176,6 @@ footer { font-size: 0.8rem; color: var(--muted); padding-bottom: 56px; }
     </div>
     <p class="lede">Ko je kupio poklon, ko je otišao na kafu, ko je organizovao, a ko je bio uz drugariće. Svaka dobra stvar donosi poene, a minusa više nema.</p>
   </header>
-
-  <section aria-labelledby="h-santa">
-    <form class="card santa" id="santa-form" autocomplete="off">
-      <span class="gift" aria-hidden="true">🎁</span>
-      <div class="eyebrow">Secret Santa · 29. decembar</div>
-      <h2 id="h-santa">Ko je čiji Deda Mraz?</h2>
-      <p class="lede" style="margin:0">Izaberi sebe, pa za svakog drugarića pogodi kome kupuje poklon. Svi glasovi se vide ispod, pa znaš ko je šta pogađao.</p>
-      <label class="field santa-me"><span class="label">Ko si ti</span><select id="santa-me"></select></label>
-      <div class="santa-grid" id="santa-grid" hidden></div>
-      <button class="submit" id="santa-submit" type="submit" disabled>Pošalji tajni glas</button>
-      <p class="status" id="santa-status" role="status"></p>
-    </form>
-    <div class="card report" id="santa-report" hidden>
-      <div class="eyebrow" id="santa-report-eyebrow">Vidiš samo ti</div>
-      <h2 id="santa-report-title">Izveštaj Secret Santa glasanja</h2>
-      <div id="santa-report-body">Učitavam glasove…</div>
-    </div>
-  </section>
 
   <section aria-labelledby="h-rank">
     <div class="section-head">
@@ -247,6 +220,12 @@ footer { font-size: 0.8rem; color: var(--muted); padding-bottom: 56px; }
     </div>
     <div class="summary" id="summary" hidden></div>
     <ul class="feed" id="feed"></ul>
+  </section>
+
+  <section aria-labelledby="h-santa">
+    <div class="section-head"><h2 id="h-santa">Secret Santa pogađanja 🎁</h2></div>
+    <p class="lede" style="margin:4px 0 10px">Ko misli da je čiji Deda Mraz. Javi Stefanu svoje pogađanje i biće upisano ovde.</p>
+    <div class="card report" id="santa-report"><div id="santa-report-body">Učitavam…</div></div>
   </section>
 
   <footer id="foot">Učitavam podatke…</footer>
@@ -507,119 +486,20 @@ function confetti() {
   }
 }
 
-/* Secret Santa: svaki glas je dokument santa/<id glasača>; čita ga samo glasač i vlasnik (Stefan) */
+/* Secret Santa pogađanja: upisuje ih Stefan u santa.json, kao poene u data.json */
 const santaName = Object.fromEntries(SANTA.map(p => [p.id, p.name]));
-const santa = { me: "", guesses: {}, db: null, uid: null, blob: false, note: "Glasanje se otvara…" };
-/* Na GitHub sajtu nema naloga: svi glasovi su u jednom javnom JSON dokumentu na jsonblob.com, jedan unos po glasaču */
-const SANTA_BLOB = "";
-async function loadBlob() {
-  const r = await fetch(SANTA_BLOB, { headers: { "Accept": "application/json" }, cache: "no-store" });
-  if (!r.ok) throw new Error("load");
-  return (await r.json()) || {};
-}
-function santaGivers() { return SANTA.filter(p => p.id !== santa.me); }
-function santaDupes() {
-  const seen = {}, d = new Set();
-  for (const g of santaGivers()) { const r = santa.guesses[g.id]; if (!r) continue; if (seen[r]) { d.add(g.id); d.add(seen[r]); } else seen[r] = g.id; }
-  return d;
-}
-function renderSantaMe() {
-  $("santa-me").innerHTML = `<option value="">Izaberi sebe</option>` + SANTA.map(p => `<option value="${p.id}"${santa.me === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("");
-}
-function renderSantaGrid() {
-  const grid = $("santa-grid");
-  const dup = santaDupes();
-  if (!santa.me) { grid.hidden = true; grid.innerHTML = ""; }
-  else {
-    grid.hidden = false;
-    grid.innerHTML = santaGivers().map(g => `<label class="santa-row${dup.has(g.id) ? " dup" : ""}"><strong>${esc(g.name)}</strong><span class="arrow">kupuje za</span><select data-giver="${g.id}"><option value="">?</option>${SANTA.filter(r => r.id !== g.id).map(r => `<option value="${r.id}"${santa.guesses[g.id] === r.id ? " selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>`).join("");
-  }
-  const filled = !!santa.me && santaGivers().every(g => santa.guesses[g.id]);
-  $("santa-submit").disabled = !((santa.db || santa.blob) && filled && !dup.size);
-  $("santa-status").textContent = dup.size ? "Isto ime je izabrano dva puta, a svako dobija samo jedan poklon." : santa.note;
-}
-$("santa-me").addEventListener("change", e => { santa.me = e.target.value; delete santa.guesses[santa.me]; renderSantaGrid(); });
-$("santa-grid").addEventListener("change", e => { const s = e.target.closest("[data-giver]"); if (!s) return; santa.guesses[s.dataset.giver] = s.value; renderSantaGrid(); });
-$("santa-form").addEventListener("submit", async e => {
-  e.preventDefault();
-  if ($("santa-submit").disabled) return;
-  const guesses = Object.fromEntries(santaGivers().map(g => [g.id, santa.guesses[g.id]]));
-  $("santa-submit").disabled = true;
-  $("santa-status").textContent = "Šaljem…";
-  if (santa.blob) {
-    try {
-      const d = await loadBlob();
-      d.votes = d.votes || {};
-      d.votes[santa.me] = { voter: santa.me, guesses, at: Date.now() };
-      const r = await fetch(SANTA_BLOB, { method: "PUT", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(d) });
-      if (!r.ok) throw new Error("save");
-      try { localStorage.setItem("santa-vote", JSON.stringify({ me: santa.me, guesses })); } catch {}
-      santa.note = "Glas je sačuvan. Ako se predomisliš, promeni i pošalji ponovo, važi poslednji.";
-      renderSantaReport(Object.values(d.votes));
-      confetti();
-    } catch (err) {
-      santa.note = "Glas nije sačuvan. Proveri internet i pokušaj ponovo.";
-    }
-    renderSantaGrid();
-    return;
-  }
-  if (!santa.db || !santa.uid) return;
-  try {
-    await santa.db.doc("santa/" + santa.uid).set({ voter: santa.me, guesses, at: Date.now() });
-    santa.note = "Glas je sačuvan i tajan je. Možeš da ga promeniš i pošalješ ponovo do razmene poklona.";
-    confetti();
-  } catch (err) {
-    santa.note = "Glas nije sačuvan. Ako nemaš pravo upisa, zamoli Stefana da te doda.";
-  }
-  renderSantaGrid();
-});
 function renderSantaReport(votes) {
   const body = $("santa-report-body");
-  if (!votes.length) { body.textContent = "Još niko nije glasao."; return; }
+  if (!votes.length) { body.textContent = "Još niko nije pogađao."; return; }
   votes.sort((a, b) => (santaName[a.voter] || "").localeCompare(santaName[b.voter] || "", "sr"));
   const voted = new Set(votes.map(v => v.voter));
   const missing = SANTA.filter(p => !voted.has(p.id)).map(p => p.name);
-  const head = `<tr><th>Glasao</th>${SANTA.map(g => `<th>${esc(g.name)} →</th>`).join("")}</tr>`;
+  const head = `<tr><th>Pogađao</th>${SANTA.map(g => `<th>${esc(g.name)} →</th>`).join("")}</tr>`;
   const rows = votes.map(v => `<tr><td><strong>${esc(santaName[v.voter] || v.voter)}</strong></td>${SANTA.map(g => `<td>${g.id === v.voter ? "(on/ona)" : esc(santaName[v.guesses?.[g.id]] || "–")}</td>`).join("")}</tr>`).join("");
-  const tops = SANTA.map(g => {
-    const c = {}; let n = 0;
-    for (const v of votes) { const r = v.guesses?.[g.id]; if (v.voter !== g.id && r) { c[r] = (c[r] || 0) + 1; n++; } }
-    const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
-    return `<li><strong>${esc(g.name)}</strong> kupuje za ${best ? `${esc(santaName[best[0]] || best[0])} (${best[1]} od ${n} glasova)` : "niko još nije pogađao"}</li>`;
-  }).join("");
-  body.innerHTML = `<p class="status" style="margin:0 0 8px">Glasalo: ${votes.length} od ${SANTA.length}${missing.length ? `. Nije glasao: ${esc(missing.join(", "))}` : ""}</p>
-    <div class="report-wrap"><table>${head}${rows}</table></div>
-    <p class="label" style="margin:14px 0 6px;font-weight:700">Najčešći pogodak</p><ul>${tops}</ul>`;
+  body.innerHTML = `<p class="status" style="margin:0 0 8px">Pogađalo: ${votes.length} od ${SANTA.length}${missing.length ? `. Još nisu: ${esc(missing.join(", "))}` : ""}</p>
+    <div class="report-wrap"><table>${head}${rows}</table></div>`;
 }
-async function initSanta(db, user, inViewer) {
-  if (!inViewer) {
-    if (!SANTA_BLOB) { santa.note = "Glasanje se uskoro otvara."; renderSantaMe(); renderSantaGrid(); return; }
-    santa.blob = true; santa.note = "";
-    try { const v = JSON.parse(localStorage.getItem("santa-vote") || "null"); if (v && v.me) { santa.me = v.me; santa.guesses = { ...(v.guesses || {}) }; santa.note = "Već si glasao sa ovog telefona. Možeš da promeniš i pošalješ ponovo."; } } catch {}
-    renderSantaMe(); renderSantaGrid();
-    $("santa-report").hidden = false;
-    $("santa-report-eyebrow").textContent = "Javno, vide svi";
-    $("santa-report-title").textContent = "Kako je ko glasao";
-    loadBlob().then(d => renderSantaReport(Object.values(d.votes || {}))).catch(() => { $("santa-report-body").textContent = "Glasovi trenutno ne mogu da se učitaju. Osveži stranicu."; });
-    return;
-  }
-  if (!db || !user) { santa.note = "Prijavi se na claude.ai da bi glasao."; renderSantaGrid(); return; }
-  const uid = await user.id();
-  if (!uid) { santa.note = "Prijavi se na claude.ai da bi glasao."; renderSantaGrid(); return; }
-  santa.db = db; santa.uid = uid; santa.note = "";
-  try {
-    const snap = await db.doc("santa/" + uid).get();
-    const d = snap && typeof snap.data === "function" ? snap.data() : null;
-    if (d && d.voter) { santa.me = d.voter; santa.guesses = { ...(d.guesses || {}) }; santa.note = "Već si glasao. Možeš da promeniš odgovore i pošalješ ponovo."; }
-  } catch {}
-  renderSantaMe(); renderSantaGrid();
-  if (await user.isOwner()) {
-    $("santa-report").hidden = false;
-    db.collection("santa").onSnapshot(snap => renderSantaReport(snap.docs.map(x => x.data())), () => { $("santa-report-body").textContent = "Izveštaj trenutno nije dostupan. Osveži stranicu."; });
-  }
-}
-renderSantaMe();
-renderSantaGrid();
+fetch("santa.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).catch(() => []).then(v => renderSantaReport(Array.isArray(v) ? v : []));
 
 renderForm();
 render();
@@ -630,7 +510,6 @@ render();
     try { [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]); } catch {}
   }
   const inViewer = !!window.claude?.use;
-  initSanta(db, user, inViewer);
   if (inViewer && !db) {
     state.signedOut = true; state.loading = false;
     $("form").hidden = true;
