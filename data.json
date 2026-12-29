@@ -1230,5 +1230,115 @@
   "date": "2026-11-24",
   "createdAt": 1767225600045,
   "id": "chat-45"
+ },
+ {
+  "who": [
+   "ksenija",
+   "stefan",
+   "tara",
+   "marko",
+   "djina",
+   "milos",
+   "vanja"
+  ],
+  "action": "cestitao",
+  "pts": 1,
+  "note": "Čestitali Nemanji rođendan",
+  "date": "2026-12-03",
+  "createdAt": 1767225600047,
+  "id": "chat-47"
+ },
+ {
+  "who": [
+   "nemanja"
+  ],
+  "action": "doprinos",
+  "pts": 3,
+  "note": "Pokrenuo Secret Santa",
+  "date": "2026-12-04",
+  "createdAt": 1767225600048,
+  "id": "chat-48"
+ },
+ {
+  "who": [
+   "nemanja"
+  ],
+  "action": "organizovao",
+  "pts": 5,
+  "note": "Rođendansko druženje u Dockeru",
+  "date": "2026-12-09",
+  "createdAt": 1767225600049,
+  "id": "chat-49"
+ },
+ {
+  "who": [
+   "nemanja",
+   "milos",
+   "djina",
+   "stefan",
+   "tara",
+   "vanja"
+  ],
+  "action": "dosao",
+  "pts": 3,
+  "note": "Nemanjin rođendan u Dockeru",
+  "date": "2026-12-09",
+  "createdAt": 1767225600050,
+  "id": "chat-50"
+ },
+ {
+  "who": [
+   "djina",
+   "nemanja",
+   "stefan",
+   "milos",
+   "marko",
+   "ksenija"
+  ],
+  "action": "cestitao",
+  "pts": 1,
+  "note": "Vukov drugi rođendan",
+  "date": "2026-12-15",
+  "createdAt": 1767225600051,
+  "id": "chat-51"
+ },
+ {
+  "who": [
+   "nemanja",
+   "vanja",
+   "djina",
+   "milos",
+   "ksenija",
+   "tara",
+   "marko"
+  ],
+  "action": "cestitao",
+  "pts": 1,
+  "note": "Čestitali Stefanu novi posao",
+  "date": "2026-12-16",
+  "createdAt": 1767225600052,
+  "id": "chat-52"
+ },
+ {
+  "who": [
+   "nemanja"
+  ],
+  "action": "organizovao",
+  "pts": 5,
+  "note": "Secret Santa: anketa za datum i mesto, poziv u kalendar",
+  "date": "2026-12-29",
+  "createdAt": 1767225600053,
+  "id": "chat-53"
+ },
+ {
+  "who": [
+   "stefan"
+  ],
+  "action": "pomogao",
+  "pts": 2,
+  "note": "Rezervisao sto u Smokvici Jovanovoj",
+  "date": "2026-12-29",
+  "createdAt": 1767225600054,
+  "id": "chat-54"
  }
 ]
