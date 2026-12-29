@@ -140,14 +140,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blossom); o
 .del.confirm { color: var(--minus); font-weight: 700; }
 .empty { color: var(--muted); padding: 18px 0; border-top: 1px solid var(--line); }
 .clear-filter { font: inherit; font-size: 0.85rem; border: 0; background: none; color: var(--blossom); cursor: pointer; text-decoration: underline; padding: 0; }
-/* Secret Santa */
-.report { border-color: var(--gold); }
-.report-wrap { overflow-x: auto; }
-.report table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-.report th, .report td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); white-space: nowrap; }
-.report th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-.report ul { margin: 0; padding-left: 18px; }
-select:focus-visible { outline: 2px solid var(--blossom); outline-offset: 2px; }
 footer { font-size: 0.8rem; color: var(--muted); padding-bottom: 56px; }
 .player { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; align-items: center; gap: 10px; font: inherit; font-weight: 700; font-family: var(--font-display); border: 0; border-radius: 999px; padding: 10px 16px 10px 12px; background: var(--ink); color: var(--bg); cursor: pointer; box-shadow: 0 4px 0 var(--sun); }
 .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
@@ -222,12 +214,6 @@ footer { font-size: 0.8rem; color: var(--muted); padding-bottom: 56px; }
     <ul class="feed" id="feed"></ul>
   </section>
 
-  <section aria-labelledby="h-santa">
-    <div class="section-head"><h2 id="h-santa">Secret Santa pogađanja 🎁</h2></div>
-    <p class="lede" style="margin:4px 0 10px">Ko misli da je čiji Deda Mraz. Javi Stefanu svoje pogađanje i biće upisano ovde.</p>
-    <div class="card report" id="santa-report"><div id="santa-report-body">Učitavam…</div></div>
-  </section>
-
   <footer id="foot">Učitavam podatke…</footer>
 <audio id="himna" src="himna.mp3" loop preload="none"></audio>
 <button type="button" class="player" id="player" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="player-label">Pusti himnu</span></button>
@@ -260,16 +246,6 @@ const ACTIONS = [
   { key: "custom", label: "Nešto drugo", pts: null }
 ];
 const nameOf = Object.fromEntries(MEMBERS.map(m => [m.id, m.name]));
-/* Secret Santa: ko učestvuje u izvlačenju (Ksenija ne učestvuje) */
-const SANTA = [
-  { id: "nemanja", name: "Nemanja" },
-  { id: "vanja", name: "Vanja" },
-  { id: "marko", name: "Marko" },
-  { id: "milos", name: "Miloš" },
-  { id: "djina", name: "Đina" },
-  { id: "stefan", name: "Stefan" },
-  { id: "tara", name: "Tara" }
-];
 const actOf = Object.fromEntries(ACTIONS.map(a => [a.key, a]));
 
 /* Sezona: računaju se samo unosi od ovog datuma */
@@ -485,21 +461,6 @@ function confetti() {
     setTimeout(() => el.remove(), 3400);
   }
 }
-
-/* Secret Santa pogađanja: upisuje ih Stefan u santa.json, kao poene u data.json */
-const santaName = Object.fromEntries(SANTA.map(p => [p.id, p.name]));
-function renderSantaReport(votes) {
-  const body = $("santa-report-body");
-  if (!votes.length) { body.textContent = "Još niko nije pogađao."; return; }
-  votes.sort((a, b) => (santaName[a.voter] || "").localeCompare(santaName[b.voter] || "", "sr"));
-  const voted = new Set(votes.map(v => v.voter));
-  const missing = SANTA.filter(p => !voted.has(p.id)).map(p => p.name);
-  const head = `<tr><th>Pogađao</th>${SANTA.map(g => `<th>${esc(g.name)} →</th>`).join("")}</tr>`;
-  const rows = votes.map(v => `<tr><td><strong>${esc(santaName[v.voter] || v.voter)}</strong></td>${SANTA.map(g => `<td>${g.id === v.voter ? "(on/ona)" : esc(santaName[v.guesses?.[g.id]] || "–")}</td>`).join("")}</tr>`).join("");
-  body.innerHTML = `<p class="status" style="margin:0 0 8px">Pogađalo: ${votes.length} od ${SANTA.length}${missing.length ? `. Još nisu: ${esc(missing.join(", "))}` : ""}</p>
-    <div class="report-wrap"><table>${head}${rows}</table></div>`;
-}
-fetch("santa.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).catch(() => []).then(v => renderSantaReport(Array.isArray(v) ? v : []));
 
 renderForm();
 render();
