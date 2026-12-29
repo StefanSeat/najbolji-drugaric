@@ -319,7 +319,7 @@ function periodEvents() {
 
 function renderBoard() {
   const s = scores(periodEvents());
-  const ranked = MEMBERS.map(m => ({ ...m, pts: s[m.id] })).sort((a, b) => (!!a.left - !!b.left) || b.pts - a.pts || a.name.localeCompare(b.name, "sr"));
+  const ranked = MEMBERS.filter(m => !m.left).map(m => ({ ...m, pts: s[m.id] })).sort((a, b) => (!!a.left - !!b.left) || b.pts - a.pts || a.name.localeCompare(b.name, "sr"));
   const top = ranked.filter(m => !m.left).slice(0, 3);
   if (!state.events.length || ranked.every(r => r.pts === 0)) {
     $("podium").innerHTML = `<div class="step first" style="grid-column:1 / -1"><span class="crown">Najbolji drugarić</span><span class="name">${state.signedOut ? "Prijavi se da vidiš poene" : state.loading ? "Učitavam poene…" : "Još niko nema poene"}</span></div>`;
