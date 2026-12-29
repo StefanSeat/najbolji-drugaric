@@ -512,6 +512,8 @@ const santaName = Object.fromEntries(SANTA.map(p => [p.id, p.name]));
 const santa = { me: "", guesses: {}, db: null, uid: null, mail: false, note: "Glasanje se otvara…" };
 /* Na GitHub sajtu nema baze: glas se šalje Stefanu na mejl preko FormSubmit */
 const SANTA_MAIL = "https://formsubmit.co/ajax/stefanseat@gmail.com";
+/* Kad postoji adresa Google tabele (Apps Script web app), glas ide tamo umesto na mejl */
+const SANTA_SHEET = "";
 function santaGivers() { return SANTA.filter(p => p.id !== santa.me); }
 function santaDupes() {
   const seen = {}, d = new Set();
@@ -549,8 +551,12 @@ $("santa-form").addEventListener("submit", async e => {
       try { localStorage.setItem("santa-vote", JSON.stringify({ me: santa.me, guesses })); } catch {}
       santa.note = "Glas je poslat Stefanu i tajan je. Ako se predomisliš, promeni i pošalji ponovo, važi poslednji.";
     };
-    const send = fetch(SANTA_MAIL, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(body) })
-      .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok || String(j.success) === "false") throw new Error(j.message || "send"); return "ok"; });
+    const sheetBody = { voter: santaName[santa.me], guesses: Object.fromEntries(santaGivers().map(g => [g.name, santaName[guesses[g.id]]])) };
+    const send = SANTA_SHEET
+      ? fetch(SANTA_SHEET, { method: "POST", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(sheetBody) })
+          .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok || j.ok === false) throw new Error("send"); return "ok"; })
+      : fetch(SANTA_MAIL, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(body) })
+          .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok || String(j.success) === "false") throw new Error(j.message || "send"); return "ok"; });
     const result = await Promise.race([send.catch(() => "fail"), new Promise(res => setTimeout(() => res("slow"), 2000))]);
     if (result === "fail") santa.note = "Glas nije poslat. Proveri internet i pokušaj ponovo.";
     else {
